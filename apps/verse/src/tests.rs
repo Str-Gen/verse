@@ -103,7 +103,7 @@ fn notes_chapter_navigation_and_settings() -> Result<(), Box<dyn Error>> {
 #[test]
 fn legacy_path_identity_is_adopted_once() -> Result<(), Box<dyn Error>> {
     let root = tempfile::tempdir()?;
-    let path = loading::demo();
+    let path = loading::sample(root.path(), true)?;
     let previous = root.path().join("old");
     let id = location::LocalStore::open(&previous)?.identity_for(&path)?;
     let new = location::LocalStore::open(root.path().join("new"))?;

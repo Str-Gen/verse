@@ -1,4 +1,4 @@
-//! Source-aware, bounded EPUB normalization for two reader frontends.
+//! Source-aware, bounded EPUB normalization for Verse.
 //!
 //! Source offsets count Unicode scalar values in decoded XML text nodes, not UTF-16 units.
 //! Import failures return without modifying a caller's current book. Output is reader data,

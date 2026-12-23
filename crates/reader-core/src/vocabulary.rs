@@ -1,4 +1,4 @@
-//! Both shells use the same local vocabulary process and its durable SQLite store.
+//! Verse uses a local vocabulary process and its durable SQLite store.
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, BufWriter, Write},
@@ -13,8 +13,21 @@ pub struct Vocabulary {
 }
 impl Vocabulary {
     pub fn open(root: &Path, book: &crate::Book) -> Result<Self, String> {
-        let mut child = Command::new("python3")
-            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/vocabulary/worker.py"))
+        let installed = std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(Path::to_owned))
+            .filter(|dir| dir.join("vocabulary/worker.py").is_file());
+        let mut command = Command::new(if cfg!(windows) { "python" } else { "python3" });
+        command.arg("-X").arg("utf8").arg("-B");
+        if let Some(dir) = installed {
+            command.arg(dir.join("vocabulary/worker.py"));
+            if std::env::var_os("VERSE_RESOURCE_DIR").is_none() {
+                command.env("VERSE_RESOURCE_DIR", dir);
+            }
+        } else {
+            command.arg(concat!(env!("CARGO_MANIFEST_DIR"), "/vocabulary/worker.py"));
+        }
+        let mut child = command
             .arg(root)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

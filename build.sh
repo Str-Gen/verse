@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec python3 "$(dirname "$(realpath "$0")")/scripts/dev.py" build "$@"
+cd "$(dirname "$0")"
+exec python3 scripts/install.py "$@"

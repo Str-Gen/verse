@@ -23,7 +23,7 @@ impl BookLock {
             .join(".local/state/overnight-reader/locks");
         Self::acquire_in(&root, book_id)
     }
-    fn acquire_in(root: &Path, book_id: &str) -> Result<Self, String> {
+    pub fn acquire_in(root: &Path, book_id: &str) -> Result<Self, String> {
         fs::create_dir_all(root).map_err(|e| e.to_string())?;
         let mut options = fs::OpenOptions::new();
         options.read(true).write(true).create(true).truncate(false);

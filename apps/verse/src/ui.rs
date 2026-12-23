@@ -449,12 +449,15 @@ fn footer(s: &State, m: &Model, t: Theme, w: f32, index: usize, total: usize) ->
         )
 }
 pub fn view(s: &State, cx: &mut Cx<State>) -> El {
-    let (w, h) = cx.window_size();
+    let (window_w, window_h) = cx.window_size();
+    let [top, right, bottom, left] = cx.safe_area();
+    let w = (window_w - left - right).max(1.);
+    let h = (window_h - top - bottom.max(cx.keyboard_inset())).max(1.);
     let t = s.theme.unwrap_or_else(|| Theme::fallback(cx.system_dark()));
     let mut root = el()
         .key("verse")
-        .w_full()
-        .h_full()
+        .size(w, h)
+        .absolute(left, top)
         .fill(t.bg)
         .on_drop_files(|s: &mut State, paths, _| {
             if let Some(path) = paths.first() {
@@ -583,5 +586,5 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
                 .child(label("Opening book…", 14., t.ink)),
         );
     }
-    root
+    el().w_full().h_full().fill(t.bg).child(root)
 }

@@ -32,7 +32,7 @@ def main():
             after = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in store.rglob('*.json')}
             assert after == saved, 'Offering recovery mutated saved location'
             results.append({'edition':name,'result':actual,'saved_unchanged':True})
-    report = {'results':results,'limitation':'The four-word passage is below the Rust core confidence threshold of eight words/32 scalars, so unique also offers the identified chapter. Longer unique passage recovery is covered by core tests; both native frontends share the core recovery policy.'}
+    report = {'results':results,'limitation':'The four-word passage is below the Rust core confidence threshold of eight words/32 scalars, so unique also offers the identified chapter. Longer unique passage recovery is covered by core tests.'}
     (HERE/'evidence').mkdir(exist_ok=True)
     (HERE/'evidence/recovery.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))

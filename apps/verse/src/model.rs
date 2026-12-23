@@ -128,7 +128,14 @@ impl Model {
 
     pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
+        #[cfg(not(target_os = "android"))]
         let store = DiskBook::open_cached(path).map_err(|e| e.to_string())?;
+        #[cfg(target_os = "android")]
+        let store = {
+            let dirs = rune::dirs::AppDirs::new("Verse").ok_or("Missing app directories")?;
+            DiskBook::open_cached_in(path, &dirs.cache().join("indexed-books-v1"))
+                .map_err(|e| e.to_string())?
+        };
         let mut window = store.load_chapter(0).map_err(|e| e.to_string())?;
         window.book.resources = store.image_resources(0).map_err(|e| e.to_string())?;
         let mut model = Self::from_book_with_dimensions(

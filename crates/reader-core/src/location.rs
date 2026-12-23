@@ -353,6 +353,46 @@ fn source_range_covered(book: &Book, word_id: &str, wanted: &SourceSpan) -> bool
     false
 }
 
+/// Retain a picker-supplied stream beyond the lifetime of a mobile file grant.
+/// Never use the provider's display name as a filesystem path.
+pub fn store_epub(dir: &Path, reader: impl Read) -> io::Result<PathBuf> {
+    let limit = crate::Limits::default().archive_bytes;
+    fs::create_dir_all(dir)?;
+    let temp = dir.join(format!("{}.tmp", Uuid::new_v4()));
+    let mut file = fs::File::create_new(&temp)?;
+    let result = (|| {
+        let mut input = reader.take(limit + 1);
+        let mut hash = Sha256::new();
+        let mut buf = [0; 65536];
+        let mut total = 0;
+        loop {
+            let n = input.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            total += n as u64;
+            if total > limit {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Book exceeds the archive size limit",
+                ));
+            }
+            hash.update(&buf[..n]);
+            file.write_all(&buf[..n])?;
+        }
+        file.sync_all()?;
+        drop(file);
+        let dest = dir.join(format!("{:x}.epub", hash.finalize()));
+        fs::rename(&temp, &dest)?;
+        sync_directory(dir)?;
+        Ok(dest)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(temp);
+    }
+    result
+}
+
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }

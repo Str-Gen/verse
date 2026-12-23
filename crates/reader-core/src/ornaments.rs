@@ -160,7 +160,7 @@ pub(crate) fn inspect_to(
             .entry(image_bytes::fingerprint(&decoded))
             .or_default()
             .push(evidence.len());
-        // Both frontends render these formats directly. Normalize other decoded
+        // Rune renders these formats directly. Normalize other decoded
         // formats to PNG so rendering does not depend on installed image plugins.
         let (render_media, render_bytes) = if matches!(
             format,
