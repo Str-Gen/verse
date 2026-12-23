@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/reader-core", "crates/reader-cli", "apps/qt", "apps/tauri/src-tauri"]
+members = ["crates/reader-core", "crates/reader-cli", "apps/verse", "apps/qt", "apps/tauri/src-tauri"]
 default-members = ["crates/reader-core", "crates/reader-cli"]
 resolver = "3"
 

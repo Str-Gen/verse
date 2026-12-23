@@ -17,9 +17,8 @@ pub struct BookLock {
 }
 impl BookLock {
     pub fn acquire(book_id: &str) -> Result<Self, String> {
-        // HOME is shared by both adapters even when their scratch directories differ.
-        let root = env::var_os("HOME")
-            .map(PathBuf::from)
+        // Locks remain shared across isolated state directories.
+        let root = env::home_dir()
             .ok_or("Cannot establish the per-user publication lock directory: HOME is unset")?
             .join(".local/state/overnight-reader/locks");
         Self::acquire_in(&root, book_id)
@@ -234,7 +233,7 @@ fn save_record_checked(
         if !damaged.exists() {
             fs::rename(&path, &damaged)?;
             if let Some(parent) = path.parent() {
-                fs::File::open(parent)?.sync_all()?;
+                crate::location::sync_directory(parent)?;
             }
         }
     }

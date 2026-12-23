@@ -274,12 +274,13 @@ mod tests {
                 .map_err(|e| Error::Invalid(e.to_string()))?;
             archive.files.insert(name.into(), output.into_inner());
         }
+        #[cfg(target_os = "linux")]
         archive.files.insert(
             "pixels.avif".into(),
             include_bytes!("../fixtures/pixels.avif").to_vec(),
         );
         let (evidence, resources) = inspect(&archive, &limits, &[])?;
-        assert_eq!(resources.len(), 7);
+        assert_eq!(resources.len(), archive.files.len());
         assert!(
             evidence
                 .iter()

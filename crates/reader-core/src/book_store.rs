@@ -108,7 +108,7 @@ fn cache_directory() -> Result<PathBuf> {
     let root = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))
+        .or_else(|| std::env::home_dir().map(|home| home.join(".cache")))
         .ok_or_else(|| invalid("no local cache directory configured"))?;
     Ok(root.join("quiet-reader").join("book-spools"))
 }

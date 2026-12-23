@@ -968,7 +968,7 @@ pub fn export_epub(
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        fs::File::open(ancestor)?.sync_all()?;
+        crate::location::sync_directory(ancestor)?;
     }
     let mut spool = Spool::new(parent)?;
     let metadata = import_inner(path, book_id, options, Some(&mut spool))?;
@@ -1015,7 +1015,7 @@ pub fn export_epub(
     writer.get_ref().sync_all()?;
     drop(writer);
     fs::rename(staged, output)?;
-    fs::File::open(parent)?.sync_all()?;
+    crate::location::sync_directory(parent)?;
     Ok(ExportSummary {
         documents: spool.documents,
         pieces: spool.pieces,
@@ -1064,6 +1064,7 @@ impl Spool {
     fn new(parent: &Path) -> Result<Self> {
         let root = parent.join(format!(".reader-import-{}", uuid::Uuid::new_v4()));
         let mut builder = fs::DirBuilder::new();
+        builder.recursive(false);
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;
