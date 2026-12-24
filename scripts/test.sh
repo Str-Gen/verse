@@ -11,23 +11,20 @@ case "${1:-unit}" in
     ;;
   unit)
     cargo test --workspace --locked
-    node --test apps/tauri/tests/*.test.mjs
-    python -m unittest discover -s scripts/tests
-    python -m unittest discover -s crates/reader-core/vocabulary -p 'test_*.py'
+    python3 -m unittest discover -s scripts/tests
+    python3 -m unittest discover -s crates/reader-core/vocabulary -p 'test_*.py'
     ;;
   coverage)
     cargo llvm-cov --workspace --locked --html
     cargo llvm-cov report --json --output-path target/llvm-cov/coverage.json
     cargo llvm-cov report --show-missing-lines
-    node --experimental-test-coverage --test apps/tauri/tests/*.test.mjs
     ;;
   mutants)
     shift
     cargo mutants --workspace --timeout 120 --build-timeout 600 "$@" -- --locked
     ;;
   native)
-    ./apps/qt/tests/check.sh
-    ./scripts/check_native.sh
+    cargo test --locked -p verse --features tooling
     ;;
   *)
     echo "Usage: $0 [setup|unit|coverage|mutants|native]" >&2

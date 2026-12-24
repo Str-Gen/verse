@@ -100,6 +100,16 @@ impl LocalStore {
     /// Returns the UUID assigned to this canonical path. Symlink aliases share an ID.
     /// The publication must exist so canonicalization has an unambiguous result.
     pub fn identity_for(&self, publication: impl AsRef<Path>) -> Result<String, LocationError> {
+        self.identity_with_previous(publication, None)
+    }
+
+    /// Carry forward an existing path identity while moving to per-user storage.
+    /// Never change an identity already assigned by the destination.
+    pub fn identity_with_previous(
+        &self,
+        publication: impl AsRef<Path>,
+        previous: Option<&Path>,
+    ) -> Result<String, LocationError> {
         let path = fs::canonicalize(publication)?;
         let key = digest(path.as_os_str().as_encoded_bytes());
         let entry = self.root.join(format!("identity-{key}.json"));
@@ -117,7 +127,18 @@ impl LocalStore {
         if entry.exists() {
             return read_json(&entry);
         }
-        let id = Uuid::new_v4().to_string();
+        let mut id = Uuid::new_v4().to_string();
+        if let Some(old) = previous {
+            match read_json::<String>(&old.join(format!("identity-{key}.json"))) {
+                Ok(value) => {
+                    Uuid::parse_str(&value)
+                        .map_err(|e| LocationError::InvalidLocation(e.to_string()))?;
+                    id = value;
+                }
+                Err(LocationError::Io(e)) if e.kind() == io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
+            }
+        }
         write_json(&entry, &id)?;
         Ok(id)
     }
@@ -332,9 +353,59 @@ fn source_range_covered(book: &Book, word_id: &str, wanted: &SourceSpan) -> bool
     false
 }
 
+/// Retain a picker-supplied stream beyond the lifetime of a mobile file grant.
+/// Never use the provider's display name as a filesystem path.
+pub fn store_epub(dir: &Path, reader: impl Read) -> io::Result<PathBuf> {
+    let limit = crate::Limits::default().archive_bytes;
+    fs::create_dir_all(dir)?;
+    let temp = dir.join(format!("{}.tmp", Uuid::new_v4()));
+    let mut file = fs::File::create_new(&temp)?;
+    let result = (|| {
+        let mut input = reader.take(limit + 1);
+        let mut hash = Sha256::new();
+        let mut buf = [0; 65536];
+        let mut total = 0;
+        loop {
+            let n = input.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            total += n as u64;
+            if total > limit {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "Book exceeds the archive size limit",
+                ));
+            }
+            hash.update(&buf[..n]);
+            file.write_all(&buf[..n])?;
+        }
+        file.sync_all()?;
+        drop(file);
+        let dest = dir.join(format!("{:x}.epub", hash.finalize()));
+        fs::rename(&temp, &dest)?;
+        sync_directory(dir)?;
+        Ok(dest)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(temp);
+    }
+    result
+}
+
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
+// Opening a directory as a regular file fails on Windows. The staged file
+// itself is always flushed before replacement on every platform.
+pub(crate) fn sync_directory(path: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    fs::File::open(path)?.sync_all()?;
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}
+
 /// Reads bounded local JSON without treating malformed state as missing.
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, LocationError> {
     if fs::metadata(path)?.len() > MAX_STATE_BYTES {
@@ -381,7 +452,7 @@ pub fn write_json_with_limit<T: Serialize>(
         // Each newly created directory name must survive a power loss as well.
         for directory in missing.iter().rev() {
             if let Some(ancestor) = directory.parent().filter(|p| !p.as_os_str().is_empty()) {
-                fs::File::open(ancestor)?.sync_all()?;
+                crate::location::sync_directory(ancestor)?;
             }
         }
     }
@@ -405,7 +476,7 @@ pub fn write_json_with_limit<T: Serialize>(
         return Err(error.into());
     }
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        fs::File::open(parent)?.sync_all()?;
+        crate::location::sync_directory(parent)?;
     }
     Ok(())
 }

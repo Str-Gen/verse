@@ -21,7 +21,7 @@ impl DiskBook {
         Self::open_cached_in(path, &base)
     }
 
-    fn open_cached_in(path: &Path, base: &Path) -> Result<Self> {
+    pub fn open_cached_in(path: &Path, base: &Path) -> Result<Self> {
         private_directory(base)?;
         let digest = fingerprint(path)?;
         let guard = File::options()

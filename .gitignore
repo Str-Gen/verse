@@ -53,3 +53,7 @@ secrets.json
 Thumbs.db
 *.swp
 *~
+
+# Ignored artifacts and local state from pre-Rune checkouts.
+/apps/qt/
+/apps/tauri/

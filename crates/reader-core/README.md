@@ -44,7 +44,7 @@ Chapter IDs are resolved local destinations including fragments, not spine indic
 
 Unchanged revisions restore exact source spans, including inline nodes. Changing approved display splitting can map the same source scalar to its containing display piece. Changed revisions never move automatically. A unique exact context of at least eight displayed words and 32 scalars produces a passage proposal. Otherwise matching stable chapter destination and title produces a chapter-start proposal. Repeated/no matches preserve the old saved location. These thresholds are conservative prototype heuristics, not measured semantic confidence. A changed splitting preference may reduce passage matching to chapter recovery.
 
-Both native frontends link this crate. `session` supplies playback transitions, interruption kinds, punctuation/paragraph delays, the 60–1200 WPM range, resume decisions, and source-anchor capture. Qt calls it directly. Tauri obtains compiled action tables over IPC when opening a book and asks Rust to capture the current anchor when saving. Timers, rendering, confirmation dialogs, and feedback controls remain in each shell. The standalone browser preview still uses its JavaScript compatibility model; it is not evidence for native policy parity.
+Verse calls `session` for playback transitions, interruption kinds, punctuation and paragraph delays, the 60–1200 WPM range, resume decisions and source-anchor capture. The Rune app owns timers, rendering, confirmation dialogs and feedback controls.
 
 Native records retain per-book preferences and store a core `SavedLocation` under `location`. Legacy frontend records migrate through a unique exact source match in an unchanged edition. Old short contexts never qualify for changed-edition passage recovery. A legacy chapter fallback requires both the saved stable ID and title; old Tauri records without a title stay unresolved. Recovery proposals do not write state, and reopening remains stopped.
 
@@ -93,7 +93,7 @@ CLI `export` and `demo`, used by the native launch scripts, stage one XHTML docu
 
 `book_store::DiskBook` streams normalized JSON into indexed files under `XDG_CACHE_HOME/quiet-reader/book-spools`, with `HOME/.cache` as fallback. A reusable text buffer reads the current 512-piece window with 128 pieces of backward overlap. Both native renderers replace their old text, source maps and playback plans when changing windows. Vocabulary replaces its active text window while retaining captured evidence in SQLite. OS leases protect live spools; subsequent opens remove abandoned spools after a crash.
 
-Image resources are separate from text windows. The working set contains at most two preceding images, the current image when selected, and two following images. Images are prepared at a maximum 1600-pixel edge. Qt decodes through a single asynchronous worker; Tauri predecodes the nearby images and drops old image references.
+Image resources are separate from text windows. The Rune view requests scaled images through its image cache and releases its handles when images leave the page.
 
 Bounds apply to bytes as well as piece counts: 16 KiB per serialized piece, 2 MiB of visible context, and 1 MiB of aggregate note records per window. Notes exceeding that budget show an explicit unsupported-content marker. Import still holds one XHTML DOM at a time, bounded by the 16 MiB expanded-entry limit. A normalized JSON block or resource is also decoded as a unit during indexing. These are import-time bounds, not a claim of constant memory regardless of document structure.
 

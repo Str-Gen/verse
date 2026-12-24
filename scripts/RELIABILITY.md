@@ -1,22 +1,22 @@
 # Native reader reliability
 
-Implemented in both Qt and Tauri on 21 October 2026. Publisher CSS remains ignored; the reader keeps its existing typography and contrast.
+The reader uses its own typography and contrast and ignores publisher CSS.
 
 ## Behavior
 
-Different books can run concurrently, including two instances sharing a frontend state directory. Both frontends use the same per-book OS lock, so opening the same local book twice fails clearly. The OS releases ownership when a process exits or is killed. Concurrent first imports serialize local identity allocation, preventing two identities for the same canonical path.
+Different books can run concurrently, including two instances sharing a state directory. Verse uses a per-book OS lock, so opening the same local book twice fails clearly. The OS releases ownership when a process exits or is killed. Concurrent first imports serialize local identity allocation, preventing two identities for the same canonical path.
 
 Each book has independent current, backup and chapter checkpoints. Writes use a temporary sibling, file sync, atomic replacement and directory sync. Playback checkpoints at most every two seconds; explicit pauses and position changes save immediately. Reopening stays stopped. Recovery validates the actual position before accepting a record, tries a usable backup, then an identified chapter start. Same-edition chapter fallback is automatic. Changed editions still require confirmation. With no recoverable chapter, the reader starts at the beginning without inventing an old position. Invalid optional history does not discard an otherwise valid anchor.
 
 Text anchors use source spans. Source-less image and unsupported events use a verified piece, block, kind and text identity within the same book revision. A chapter starting with an image can therefore save both its start and later text positions.
 
-Native text comes from a disk index through reusable buffers. The current window contains at most 512 pieces, including 128 pieces of backward overlap when available. Frontends replace old text, source maps and playback plans. Vocabulary replaces active text while preserving captured sentences in SQLite. Cache files live under the user cache directory, rather than relying on a RAM-backed temporary directory. OS leases protect live caches and permit abandoned-cache cleanup after a crash.
+Native text comes from a disk index through reusable buffers. The current window contains at most 512 pieces, including 128 pieces of backward overlap when available. Verse replaces old text, source maps and playback plans. Vocabulary replaces active text while preserving captured sentences in SQLite. Cache files live under the user cache directory, rather than relying on a RAM-backed temporary directory. OS leases protect live caches and permit abandoned-cache cleanup after a crash.
 
-Images are independent of the text buffer. The nearby set contains two previous images, the current image when selected, and two following images. Qt uses one asynchronous decoding worker; Tauri predecodes images and revokes evicted blob URLs. Both limit prepared image edges to 1600 pixels. Missing images retain an explicit placeholder. Decoding is asynchronous, but these tests do not establish a worst-case frame-time guarantee.
+The view retains image handles for the visible page and requests scaled images from Rune's image cache. Verify peak memory and frame times on image-heavy books before drawing performance conclusions.
 
 ## Verification
 
-Run the core and workspace tests documented in the root README. The native checks exercise restart, source selection, notes, bounded text windows, image traversal and checkpoint recovery. Keep run results and profiles in `docs/private/`. Passing process-termination tests does not establish behavior under a physical power interruption.
+Run the [workspace and recovery checks](README.md). Checkpoint recovery and source selection have automated coverage. Repeat restart, simultaneous access, forced termination, and image traversal on the live desktop with isolated test data. These checks do not establish behavior under a physical power interruption.
 
 ## Remaining bounds
 

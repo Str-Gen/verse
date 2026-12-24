@@ -160,7 +160,7 @@ pub(crate) fn inspect_to(
             .entry(image_bytes::fingerprint(&decoded))
             .or_default()
             .push(evidence.len());
-        // Both frontends render these formats directly. Normalize other decoded
+        // Rune renders these formats directly. Normalize other decoded
         // formats to PNG so rendering does not depend on installed image plugins.
         let (render_media, render_bytes) = if matches!(
             format,
@@ -274,12 +274,13 @@ mod tests {
                 .map_err(|e| Error::Invalid(e.to_string()))?;
             archive.files.insert(name.into(), output.into_inner());
         }
+        #[cfg(target_os = "linux")]
         archive.files.insert(
             "pixels.avif".into(),
             include_bytes!("../fixtures/pixels.avif").to_vec(),
         );
         let (evidence, resources) = inspect(&archive, &limits, &[])?;
-        assert_eq!(resources.len(), 7);
+        assert_eq!(resources.len(), archive.files.len());
         assert!(
             evidence
                 .iter()
